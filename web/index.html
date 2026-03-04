@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soul Weaver Web</title>
+  <style>
+    :root {
+      --bg-a: #f8f3e8;
+      --bg-b: #e8f3f1;
+      --ink: #14231f;
+      --muted: #53645f;
+      --panel: rgba(255, 255, 255, 0.8);
+      --panel-border: rgba(20, 35, 31, 0.14);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.12);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "PingFang TC", "Heiti TC", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 620px at 12% -10%, #ffe7c6 0%, transparent 60%),
+        radial-gradient(1000px 520px at 90% 120%, #d2f2ea 0%, transparent 55%),
+        linear-gradient(160deg, var(--bg-a), var(--bg-b));
+    }
+
+    .page {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+
+    .shell {
+      width: min(1020px, 100%);
+      border: 1px solid var(--panel-border);
+      background: var(--panel);
+      border-radius: 24px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 20px 48px rgba(20, 35, 31, 0.08);
+      overflow: hidden;
+      min-height: 680px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(20, 35, 31, 0.09);
+      background: rgba(255, 255, 255, 0.68);
+    }
+
+    .brand {
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      font-size: 14px;
+    }
+
+    .langSwitch {
+      border: 1px solid rgba(20, 35, 31, 0.18);
+      border-radius: 999px;
+      display: inline-flex;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .langSwitch button {
+      border: 0;
+      background: transparent;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .langSwitch button.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .onboarding {
+      padding: 28px 24px 34px;
+    }
+
+    .title {
+      margin: 0 0 10px;
+      font-size: clamp(22px, 4vw, 34px);
+      letter-spacing: 0.01em;
+      font-weight: 800;
+    }
+
+    .sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .choice {
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.72);
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+      position: relative;
+      overflow: hidden;
+      min-height: 280px;
+    }
+
+    .choice:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 26px rgba(20, 35, 31, 0.11);
+      border-color: rgba(15, 118, 110, 0.4);
+    }
+
+    .choice h3 {
+      margin: 8px 0 4px;
+      font-size: 16px;
+      letter-spacing: 0.01em;
+    }
+
+    .choice p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .figure {
+      height: 210px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.84), rgba(238, 246, 244, 0.7));
+      border: 1px solid rgba(20, 35, 31, 0.08);
+    }
+
+    #polySvg {
+      width: 170px;
+      height: 170px;
+      transform-style: preserve-3d;
+      filter: drop-shadow(0 8px 12px rgba(22, 68, 63, 0.15));
+    }
+
+    #polySvg line {
+      stroke: #1f5e59;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      opacity: 0.92;
+    }
+
+    #cloudCanvas {
+      width: 180px;
+      height: 180px;
+      filter: saturate(120%) contrast(102%);
+    }
+
+    .chat {
+      display: none;
+      grid-template-rows: 1fr auto;
+      min-height: 620px;
+      background: radial-gradient(800px 280px at 50% -10%, rgba(244, 224, 197, 0.42), transparent 70%);
+    }
+
+    .chat.visible { display: grid; }
+
+    .messages {
+      padding: 22px 20px;
+      overflow: auto;
+      display: grid;
+      align-content: start;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: min(680px, 94%);
+      border-radius: 14px;
+      padding: 12px 14px;
+      line-height: 1.5;
+      font-size: 15px;
+      border: 1px solid rgba(20, 35, 31, 0.09);
+      background: rgba(255, 255, 255, 0.86);
+      white-space: pre-wrap;
+    }
+
+    .msg.user {
+      justify-self: end;
+      background: rgba(15, 118, 110, 0.1);
+      border-color: rgba(15, 118, 110, 0.25);
+    }
+
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      text-align: center;
+      min-height: 16px;
+    }
+
+    .composerWrap {
+      padding: 14px;
+      border-top: 1px solid rgba(20, 35, 31, 0.1);
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+    }
+
+    .composer {
+      width: min(780px, 100%);
+      margin: 0 auto;
+      border: 1px solid rgba(20, 35, 31, 0.17);
+      border-radius: 18px;
+      background: #fff;
+      padding: 8px 8px 8px 14px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      box-shadow: 0 8px 20px rgba(20, 35, 31, 0.06);
+    }
+
+    .composer input {
+      border: 0;
+      outline: none;
+      font-size: 15px;
+      color: var(--ink);
+      background: transparent;
+      min-width: 0;
+    }
+
+    .composer button {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #0c9488);
+      cursor: pointer;
+    }
+
+    .hint {
+      width: min(780px, 100%);
+      margin: 8px auto 0;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .choices { grid-template-columns: 1fr; }
+      .onboarding { padding: 20px 16px 24px; }
+      .choice { min-height: 250px; }
+      .chat { min-height: 74vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="shell">
+      <div class="topbar">
+        <div class="brand">Soul Weaver Web</div>
+        <div class="langSwitch" id="langSwitch">
+          <button data-lang="zh" class="active">中文</button>
+          <button data-lang="en">EN</button>
+        </div>
+      </div>
+
+      <section class="onboarding" id="onboarding">
+        <h1 class="title" id="title"></h1>
+        <p class="sub" id="sub"></p>
+        <div class="choices">
+          <article class="choice" data-choice="poly">
+            <div class="figure">
+              <svg id="polySvg" viewBox="0 0 200 200" aria-hidden="true"></svg>
+            </div>
+            <h3 id="polyTitle"></h3>
+            <p id="polySub"></p>
+          </article>
+
+          <article class="choice" data-choice="cloud">
+            <div class="figure">
+              <canvas id="cloudCanvas" width="180" height="180" aria-hidden="true"></canvas>
+            </div>
+            <h3 id="cloudTitle"></h3>
+            <p id="cloudSub"></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="chat" id="chat">
+        <div class="messages" id="messages"></div>
+        <div class="composerWrap">
+          <form class="composer" id="composer">
+            <input id="input" type="text" autocomplete="off" />
+            <button type="submit" id="sendBtn"></button>
+          </form>
+          <div class="status" id="status"></div>
+          <div class="hint" id="hint"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const COPY = {
+      zh: {
+        title: "第一次登入，先選一個你的圖型",
+        sub: "選完就會直接進入對話。",
+        polyTitle: "線條立體多邊型",
+        polySub: "偏理性、結構感、探索層次。",
+        cloudTitle: "彩色立體雲",
+        cloudSub: "偏感受、流動感、溫柔展開。",
+        send: "送出",
+        input: "輸入訊息...",
+        hint: "WebSocket 已接上 FastAPI；可直接對話。",
+        connecting: "正在連線...",
+        ready: "已連線",
+        thinking: "心靈嚮導正在思考...",
+        err: "連線錯誤",
+      },
+      en: {
+        title: "First login: choose your symbol",
+        sub: "After choosing, you'll enter chat directly.",
+        polyTitle: "Wireframe Polyhedron",
+        polySub: "Structured, layered, reflective.",
+        cloudTitle: "Chromatic Cloud",
+        cloudSub: "Fluid, affective, gently unfolding.",
+        send: "Send",
+        input: "Type your message...",
+        hint: "Connected via FastAPI WebSocket.",
+        connecting: "Connecting...",
+        ready: "Connected",
+        thinking: "Soul Weaver is thinking...",
+        err: "Connection error",
+      }
+    };
+
+    const KEY = "soul_weaver_first_choice";
+    const LANG_KEY = "soul_weaver_lang";
+
+    const state = {
+      lang: localStorage.getItem(LANG_KEY) || "zh",
+      sessionId: null,
+      ws: null,
+      choice: localStorage.getItem(KEY) || null,
+    };
+
+    const onboardingEl = document.getElementById("onboarding");
+    const chatEl = document.getElementById("chat");
+    const messagesEl = document.getElementById("messages");
+    const composerEl = document.getElementById("composer");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusEl = document.getElementById("status");
+    const hintEl = document.getElementById("hint");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function t(k) { return COPY[state.lang][k] || k; }
+
+    function renderCopy() {
+      document.getElementById("title").textContent = t("title");
+      document.getElementById("sub").textContent = t("sub");
+      document.getElementById("polyTitle").textContent = t("polyTitle");
+      document.getElementById("polySub").textContent = t("polySub");
+      document.getElementById("cloudTitle").textContent = t("cloudTitle");
+      document.getElementById("cloudSub").textContent = t("cloudSub");
+      sendBtn.textContent = t("send");
+      inputEl.placeholder = t("input");
+      hintEl.textContent = t("hint");
+      document.querySelectorAll("#langSwitch button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.lang === state.lang);
+      });
+    }
+
+    function setStatus(text) { statusEl.textContent = text || ""; }
+
+    function appendMessage(text, role) {
+      const el = document.createElement("div");
+      el.className = `msg ${role || ""}`.trim();
+      el.textContent = text;
+      messagesEl.appendChild(el);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function createSession() {
+      const resp = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ language: state.lang, symbol_choice: state.choice }),
+      });
+      if (!resp.ok) throw new Error(`session create failed (${resp.status})`);
+      const data = await resp.json();
+      state.sessionId = data.session_id;
+      messagesEl.innerHTML = "";
+      appendMessage(data.opening, "assistant");
+    }
+
+    function connectWs() {
+      return new Promise((resolve, reject) => {
+        if (!state.sessionId) return reject(new Error("missing session"));
+        const proto = location.protocol === "https:" ? "wss" : "ws";
+        const ws = new WebSocket(`${proto}://${location.host}/ws/${state.sessionId}`);
+        state.ws = ws;
+
+        ws.onopen = () => setStatus(t("ready"));
+        ws.onerror = () => setStatus(t("err"));
+        ws.onclose = () => setStatus(t("err"));
+        ws.onmessage = (evt) => {
+          const msg = JSON.parse(evt.data);
+          if (msg.type === "ready") {
+            resolve();
+            return;
+          }
+          if (msg.type === "thinking") {
+            setStatus(t("thinking"));
+            return;
+          }
+          if (msg.type === "assistant") {
+            appendMessage(msg.text, "assistant");
+            setStatus("");
+            return;
+          }
+          if (msg.type === "error") {
+            appendMessage(`Error: ${msg.message}`, "assistant");
+            setStatus(t("err"));
+          }
+        };
+      });
+    }
+
+    async function startChat(choice) {
+      state.choice = choice;
+      localStorage.setItem(KEY, choice);
+      onboardingEl.style.display = "none";
+      chatEl.classList.add("visible");
+      setStatus(t("connecting"));
+      try {
+        await createSession();
+        await connectWs();
+        inputEl.focus();
+      } catch (err) {
+        setStatus(`${t("err")}: ${err.message}`);
+      }
+    }
+
+    function sendUserMessage(text) {
+      if (!state.ws || state.ws.readyState !== WebSocket.OPEN) {
+        setStatus(t("err"));
+        return;
+      }
+      appendMessage(text, "user");
+      state.ws.send(JSON.stringify({
+        type: "user_message",
+        text,
+        language: state.lang,
+      }));
+    }
+
+    function setupPolyhedron() {
+      const svg = document.getElementById("polySvg");
+      const points = [
+        [-0.72, -0.72, -0.28], [0.64, -0.56, -0.14], [0.82, 0.44, -0.06],
+        [0.00, 0.90,  0.16], [-0.76, 0.50, 0.06], [-0.90, -0.26, -0.18],
+        [-0.36, -0.34, 0.54], [0.26, -0.42, 0.60], [0.48, 0.14, 0.56],
+        [0.02, 0.56, 0.62], [-0.46, 0.22, 0.50], [-0.58, -0.36, 0.36]
+      ];
+      const edges = [
+        [0,1],[1,2],[2,3],[3,4],[4,5],[5,0], [6,7],[7,8],[8,9],[9,10],[10,11],[11,6],
+        [0,6],[1,7],[2,8],[3,9],[4,10],[5,11], [0,7],[1,8],[2,9],[3,10],[4,11],[5,6]
+      ];
+      const lines = edges.map(() => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        svg.appendChild(line);
+        return line;
+      });
+      return { points, edges, lines };
+    }
+
+    function rotate3D(x, y, z, ay, ax) {
+      const cy = Math.cos(ay), sy = Math.sin(ay);
+      const cx = Math.cos(ax), sx = Math.sin(ax);
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const y2 = y * cx - z1 * sx;
+      const z2 = y * sx + z1 * cx;
+      return [x1, y2, z2];
+    }
+
+    function drawPolyhedron(statePoly, tMs) {
+      const t = tMs * 0.00022;
+      const projected = statePoly.points.map((p, i) => {
+        const dx = 0.08 * Math.sin(t * 1.31 + i * 1.97) + 0.03 * Math.sin(t * 0.39 + i * 2.71);
+        const dy = 0.06 * Math.cos(t * 1.07 + i * 1.43) + 0.04 * Math.sin(t * 0.52 + i * 0.83);
+        const dz = 0.07 * Math.sin(t * 0.89 + i * 1.17) + 0.03 * Math.cos(t * 1.74 + i * 0.49);
+        const ay = t * 0.42 + 0.18 * Math.sin(t * 0.37);
+        const ax = 0.28 * Math.sin(t * 0.54) + 0.07 * Math.cos(t * 0.81);
+        const [rx, ry, rz] = rotate3D(p[0] + dx, p[1] + dy, p[2] + dz, ay, ax);
+        const scale = 78 / (rz + 2.75);
+        return { x: 100 + rx * scale, y: 100 + ry * scale, z: rz };
+      });
+
+      statePoly.edges.forEach(([a, b], i) => {
+        const p1 = projected[a];
+        const p2 = projected[b];
+        const line = statePoly.lines[i];
+        const zAvg = (p1.z + p2.z) * 0.5;
+        const alpha = Math.max(0.28, Math.min(0.95, 0.64 + zAvg * 0.28));
+        line.setAttribute("x1", p1.x.toFixed(2));
+        line.setAttribute("y1", p1.y.toFixed(2));
+        line.setAttribute("x2", p2.x.toFixed(2));
+        line.setAttribute("y2", p2.y.toFixed(2));
+        line.setAttribute("stroke", `rgba(19, 90, 83, ${alpha})`);
+      });
+    }
+
+    function createCloudState() {
+      return [
+        { x: 82,  y: 94,  r: 43, h: 22,  phase: 0.2,  ax: 6, ay: 5, ar: 3 },
+        { x: 112, y: 80,  r: 38, h: 48,  phase: 1.1,  ax: 7, ay: 4, ar: 4 },
+        { x: 129, y: 106, r: 33, h: 154, phase: 2.4,  ax: 5, ay: 6, ar: 3 },
+        { x: 63,  y: 114, r: 36, h: 205, phase: 3.2,  ax: 6, ay: 5, ar: 4 },
+        { x: 98,  y: 116, r: 41, h: 332, phase: 4.1,  ax: 5, ay: 6, ar: 3 }
+      ];
+    }
+
+    function drawCloud(canvas, blobs, tMs) {
+      const ctx = canvas.getContext("2d");
+      const t = tMs * 0.0002;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.globalCompositeOperation = "source-over";
+      blobs.forEach((b) => {
+        const bx = b.x + Math.sin(t * 1.03 + b.phase) * b.ax + Math.sin(t * 0.27 + b.phase * 1.7) * 2.4;
+        const by = b.y + Math.cos(t * 0.93 + b.phase) * b.ay + Math.sin(t * 0.38 + b.phase * 1.3) * 1.9;
+        const br = b.r + Math.sin(t * 0.78 + b.phase * 0.9) * b.ar + Math.cos(t * 0.43 + b.phase) * 1.8;
+        const hue = (b.h + Math.sin(t * 0.22 + b.phase) * 9 + 360) % 360;
+        const g = ctx.createRadialGradient(bx - br * 0.24, by - br * 0.28, br * 0.14, bx, by, br);
+        g.addColorStop(0, "rgba(255,255,255,0.88)");
+        g.addColorStop(0.34, `hsla(${hue}, 86%, 73%, 0.48)`);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.globalCompositeOperation = "multiply";
+      ctx.fillStyle = "rgba(20,35,31,0.06)";
+      ctx.beginPath();
+      ctx.ellipse(95, 140 + Math.sin(t * 0.9) * 2.2, 58, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    document.querySelectorAll("#langSwitch button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.lang = btn.dataset.lang;
+        localStorage.setItem(LANG_KEY, state.lang);
+        renderCopy();
+      });
+    });
+
+    document.querySelectorAll(".choice").forEach((card) => {
+      card.addEventListener("click", () => startChat(card.dataset.choice));
+    });
+
+    composerEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+      inputEl.value = "";
+      sendUserMessage(text);
+    });
+
+    const polyState = setupPolyhedron();
+    const cloudCanvas = document.getElementById("cloudCanvas");
+    const cloudState = createCloudState();
+
+    function animate(time) {
+      drawPolyhedron(polyState, time);
+      drawCloud(cloudCanvas, cloudState, time);
+      if (!reduceMotion) requestAnimationFrame(animate);
+    }
+
+    renderCopy();
+    animate(0);
+
+    if (state.choice) {
+      startChat(state.choice);
+    }
+  </script>
+</body>
+</html>
